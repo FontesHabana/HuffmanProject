@@ -135,7 +135,7 @@ static void free_heap_nodes_and_heap(MinHeap *heap) {
  * @return 0 on success, 1 if capacity is invalid or allocation fails.
  */
 int init_heap(size_t capacity, MinHeap** out_heap) {
-    if (capacity == 0) {
+    if (capacity == 0 || !out_heap) {
         return 1;
     }
 
