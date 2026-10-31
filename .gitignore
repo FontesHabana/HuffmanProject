@@ -51,3 +51,5 @@ Thumbs.db
 #Docs Directories
 html/
 latex/
+
+CMakeLists.txt
