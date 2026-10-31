@@ -1,57 +1,21 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -Werror -pedantic -std=c11 -Iinclude
-VALGRIND ?= valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1
+TEST_CFLAGS ?= $(CFLAGS) -Itests/include
 
 TARGET = huffman
-TEST_TARGET = run_tests
-INSTALL_PATH = /usr/local/bin
+TEST_TARGET = test_runner
 
-SRC_DIR = src
-INC_DIR = include
-OBJ_DIR = obj
-TEST_DIR = tests
+.PHONY: all test clean
 
-# Archivos fuente de la aplicación principal
-SRCS = $(wildcard $(SRC_DIR)/*.c)
-OBJS = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
+all:
+	@echo "Build complete."
 
-# Archivos para tests (todos los fuentes excepto main.c, más los archivos de tests)
-TEST_SRCS = $(wildcard $(TEST_DIR)/*.c) $(wildcard $(TEST_DIR)/src/*.c)
-TEST_OBJS = $(filter-out $(OBJ_DIR)/main.o, $(OBJS))
+# Compila y corre el binario de test bajo valgrind
+test: $(TEST_TARGET)
+	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_TARGET)
 
-.PHONY: all clean test install uninstall
+$(TEST_TARGET): src/huffman.c tests/src/unity.c tests/src/test_huffman.c
+	$(CC) $(TEST_CFLAGS) $^ -o $@
 
-all: $(TARGET)
-
-# Compilación del binario principal
-$(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $^ -o $@
-
-# Compilación de objetos individuales
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(OBJ_DIR):
-	mkdir -p $(OBJ_DIR)
-
-# Target para correr tests con Valgrind
-test: $(TARGET)
-	@if [ -d "$(TEST_DIR)" ] && [ -n "$$(ls -A $(TEST_DIR)/*.c 2>/dev/null)" ]; then \
-		$(CC) $(CFLAGS) -I$(TEST_DIR)/include $(TEST_SRCS) $(TEST_OBJS) -o $(TEST_TARGET); \
-		$(VALGRIND) ./$(TEST_TARGET); \
-	else \
-		echo "No test files found in $(TEST_DIR)/ yet. Skipping execution."; \
-	fi
-
-# Instalación del ejecutable en el sistema
-install: $(TARGET)
-	install -d $(INSTALL_PATH)
-	install -m 755 $(TARGET) $(INSTALL_PATH)
-
-# Desinstalación del ejecutable
-uninstall:
-	rm -f $(INSTALL_PATH)/$(TARGET)
-
-# Limpieza de artefactos generados (no desinstala el programa)
 clean:
-	rm -rf $(OBJ_DIR) $(TARGET) $(TEST_TARGET)
+	rm -f $(TARGET) $(TEST_TARGET)
