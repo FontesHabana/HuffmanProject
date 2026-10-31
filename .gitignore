@@ -53,3 +53,6 @@ html/
 latex/
 
 CMakeLists.txt
+
+vgcore.99361
+test_runner
