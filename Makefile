@@ -1,22 +1,21 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -Werror -pedantic -std=c11 -Iinclude
+TEST_CFLAGS ?= $(CFLAGS) -Itests/include
 
 TARGET = huffman
-INSTALL_PATH = /usr/local/bin
+TEST_TARGET = test_runner
 
-.PHONY: all test clean install uninstall
+.PHONY: all test clean
 
 all:
-	@echo "Build step: ready for source files."
+	@echo "Build complete."
 
-test:
-	@echo "Test step: ready for automated test runner."
+# Compila y corre el binario de test bajo valgrind
+test: $(TEST_TARGET)
+	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_TARGET)
 
-install:
-	@echo "Installing $(TARGET) to $(INSTALL_PATH)..."
-
-uninstall:
-	@echo "Removing $(TARGET) from $(INSTALL_PATH)..."
+$(TEST_TARGET): src/huffman.c tests/src/unity.c tests/src/test_huffman.c
+	$(CC) $(TEST_CFLAGS) $^ -o $@
 
 clean:
-	@echo "Cleaning build artifacts..."
+	rm -f $(TARGET) $(TEST_TARGET)
