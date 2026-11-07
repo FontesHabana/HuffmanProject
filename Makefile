@@ -16,6 +16,7 @@ all:
 
 # Ejecuta los tres runners bajo Valgrind
 test: $(TEST_HUFFMAN) $(TEST_BIT_IO) $(TEST_ARCHIVE)
+	mkdir -p tests/assets
 	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_HUFFMAN)
 	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_BIT_IO)
 	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_ARCHIVE)
