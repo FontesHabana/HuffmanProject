@@ -1,16 +1,30 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -Werror -pedantic -std=c11 -Iinclude
+TEST_CFLAGS ?= $(CFLAGS) -Itests/include
 
 TARGET = huffman
 INSTALL_PATH = /usr/local/bin
 
+TEST_HUFFMAN = test_huffman_runner
+TEST_BIT_IO = test_bit_io_runner
+
 .PHONY: all test clean install uninstall
 
 all:
-	@echo "Build step: ready for source files."
+	@echo "Build complete."
 
-test:
-	@echo "Test step: ready for automated test runner."
+# Ejecuta ambos runners bajo Valgrind
+test: $(TEST_HUFFMAN) $(TEST_BIT_IO)
+	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_HUFFMAN)
+	valgrind --leak-check=full --error-exitcode=1 ./$(TEST_BIT_IO)
+
+# Target para las pruebas unitarias de Huffman
+$(TEST_HUFFMAN): src/huffman.c tests/src/unity.c tests/src/test_huffman.c
+	$(CC) $(TEST_CFLAGS) $^ -o $@
+
+# Target para las pruebas unitarias de Bit I/O
+$(TEST_BIT_IO): src/bit_io.c tests/src/unity.c tests/src/test_bit_io.c
+	$(CC) $(TEST_CFLAGS) $^ -o $@
 
 install:
 	@echo "Installing $(TARGET) to $(INSTALL_PATH)..."
@@ -19,4 +33,4 @@ uninstall:
 	@echo "Removing $(TARGET) from $(INSTALL_PATH)..."
 
 clean:
-	@echo "Cleaning build artifacts..."
+	rm -f $(TARGET) $(TEST_HUFFMAN) $(TEST_BIT_IO)

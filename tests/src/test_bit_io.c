@@ -6,7 +6,7 @@ void setUp(void) {}
 void tearDown(void) {}
 
 void test_bit_io_null_arguments(void) {
-    BitReader reader;
+    BitReader reader={0};
     uint8_t bit = 0;
 
     TEST_ASSERT_EQUAL_INT(1, bit_writer_init(NULL, NULL));
