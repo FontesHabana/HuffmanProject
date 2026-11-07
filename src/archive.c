@@ -184,64 +184,74 @@ static int compress_data(FILE* in, FILE* out, const HuffmanCodeTable* table, siz
  * @param output_path  Path to the compressed destination file.
  * @return 0 on success, non-zero error code on failure.
  */
-int archive_file(const char* input_path, const char* output_path)
-{
-    if (!input_path || !output_path)
-    {
+int archive_file(const char *input_path, const char *output_path) {
+    if (!input_path || !output_path) {
         return 1;
     }
 
-    FILE* in = fopen(input_path, "rb");
-    if (!in)
-    {
+    FILE *in = fopen(input_path, "rb");
+    if (!in) {
         return 1;
     }
 
-    FILE* out = fopen(output_path, "wb");
-    if (!out)
-    {
+    FILE *out = fopen(output_path, "wb");
+    if (!out) {
         fclose(in);
         return 1;
     }
 
     size_t frequencies[256];
     uint64_t source_size = 0;
-    if (count_frequencies(in, frequencies, &source_size) != 0)
-    {
-        fclose(in);
-        fclose(out);
-        return 1;
-    }
-
-    HuffmanTree* tree = NULL;
-    if (huffman_tree_build(frequencies, &tree) != 0)
-    {
-        fclose(in);
-        fclose(out);
-        return 1;
-    }
-
-    HuffmanCodeTable table;
-    if (huffman_generate_codes(tree, &table) != 0)
-    {
-        huffman_tree_free(tree);
+    if (count_frequencies(in, frequencies, &source_size) != 0) {
         fclose(in);
         fclose(out);
         return 1;
     }
 
     size_t metadata_size = 0;
-    if (write_header(out, source_size, frequencies, &metadata_size) != 0)
-    {
+    size_t compressed_size = 0;
+
+    // Edge case: Handle completely empty input file (0 bytes)
+    if (source_size == 0) {
+        if (write_header(out, source_size, frequencies, &metadata_size) != 0) {
+            fclose(in);
+            fclose(out);
+            return 1;
+        }
+        // Print statistics required by project specification
+        printf("%lu\n%zu\n%zu\n", (unsigned long)source_size, compressed_size, metadata_size);
+        fclose(in);
+        fclose(out);
+        return 0;
+    }
+
+    // Build the Huffman tree from computed frequencies
+    HuffmanTree *tree = NULL;
+    if (huffman_tree_build(frequencies, &tree) != 0) {
+        fclose(in);
+        fclose(out);
+        return 1;
+    }
+
+    // Generate prefix code table from the tree
+    HuffmanCodeTable table;
+    if (huffman_generate_codes(tree, &table) != 0) {
         huffman_tree_free(tree);
         fclose(in);
         fclose(out);
         return 1;
     }
 
-    size_t compressed_size = 0;
-    if (compress_data(in, out, &table, &compressed_size) != 0)
-    {
+    // Write header containing metadata and frequencies
+    if (write_header(out, source_size, frequencies, &metadata_size) != 0) {
+        huffman_tree_free(tree);
+        fclose(in);
+        fclose(out);
+        return 1;
+    }
+
+    // Pass 2: Compress data using generated prefix codes
+    if (compress_data(in, out, &table, &compressed_size) != 0) {
         huffman_tree_free(tree);
         fclose(in);
         fclose(out);
