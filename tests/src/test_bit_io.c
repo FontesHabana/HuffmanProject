@@ -1,12 +1,39 @@
-#include "unity.h"
-#include "bit_io.h"
+/**
+ * @file test_bit_io.c
+ * @brief Unit tests for the bit-level I/O module.
+ *
+ * Covers null argument handling, exact-byte write/read roundtrips,
+ * partial-byte flushing with zero-padding, and code-string writing.
+ */
+
 #include <stdio.h>
 
-void setUp(void) {}
-void tearDown(void) {}
+#include "unity.h"
+#include "bit_io.h"
 
-void test_bit_io_null_arguments(void) {
-    BitReader reader={0};
+
+/**
+ * @brief Sets up the test fixture. Currently a no-op.
+ */
+void setUp(void)
+{
+}
+
+
+/**
+ * @brief Tears down the test fixture. Currently a no-op.
+ */
+void tearDown(void)
+{
+}
+
+
+/**
+ * @brief Tests that null arguments to bit I/O functions return an error.
+ */
+void test_bit_io_null_arguments(void)
+{
+    BitReader reader = {0};
     uint8_t bit = 0;
 
     TEST_ASSERT_EQUAL_INT(1, bit_writer_init(NULL, NULL));
@@ -19,15 +46,21 @@ void test_bit_io_null_arguments(void) {
     TEST_ASSERT_EQUAL_INT(1, bit_reader_read_bit(&reader, NULL));
 }
 
-void test_bit_io_write_and_read_exact_byte(void) {
-    FILE *tmp = tmpfile();
+
+/**
+ * @brief Tests writing and reading exactly one byte (8 bits).
+ */
+void test_bit_io_write_and_read_exact_byte(void)
+{
+    FILE* tmp = tmpfile();
     TEST_ASSERT_NOT_NULL(tmp);
 
     BitWriter writer;
     TEST_ASSERT_EQUAL_INT(0, bit_writer_init(&writer, tmp));
 
     uint8_t bits_to_write[] = {1, 0, 1, 1, 0, 0, 1, 0};
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 8; i++)
+    {
         TEST_ASSERT_EQUAL_INT(0, bit_writer_write_bit(&writer, bits_to_write[i]));
     }
 
@@ -38,20 +71,27 @@ void test_bit_io_write_and_read_exact_byte(void) {
     BitReader reader;
     TEST_ASSERT_EQUAL_INT(0, bit_reader_init(&reader, tmp));
 
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 8; i++)
+    {
         uint8_t bit_read = 0xFF;
         TEST_ASSERT_EQUAL_INT(0, bit_reader_read_bit(&reader, &bit_read));
         TEST_ASSERT_EQUAL_UINT8(bits_to_write[i], bit_read);
     }
 
+    /* Reading beyond the written bits must fail. */
     uint8_t extra_bit = 0;
     TEST_ASSERT_EQUAL_INT(1, bit_reader_read_bit(&reader, &extra_bit));
 
     fclose(tmp);
 }
 
-void test_bit_io_flush_partial_byte(void) {
-    FILE *tmp = tmpfile();
+
+/**
+ * @brief Tests flushing a partial byte, which should be zero-padded.
+ */
+void test_bit_io_flush_partial_byte(void)
+{
+    FILE* tmp = tmpfile();
     TEST_ASSERT_NOT_NULL(tmp);
 
     BitWriter writer;
@@ -69,8 +109,10 @@ void test_bit_io_flush_partial_byte(void) {
     BitReader reader;
     bit_reader_init(&reader, tmp);
 
+    /* After flushing 3 bits, the remaining 5 bits should be zero-padded. */
     uint8_t expected_bits[] = {1, 0, 1, 0, 0, 0, 0, 0};
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 8; i++)
+    {
         uint8_t bit = 0;
         TEST_ASSERT_EQUAL_INT(0, bit_reader_read_bit(&reader, &bit));
         TEST_ASSERT_EQUAL_UINT8(expected_bits[i], bit);
@@ -79,8 +121,13 @@ void test_bit_io_flush_partial_byte(void) {
     fclose(tmp);
 }
 
-void test_bit_io_write_code_string(void) {
-    FILE *tmp = tmpfile();
+
+/**
+ * @brief Tests writing bit codes as strings and reading them back.
+ */
+void test_bit_io_write_code_string(void)
+{
+    FILE* tmp = tmpfile();
     TEST_ASSERT_NOT_NULL(tmp);
 
     BitWriter writer;
@@ -95,8 +142,10 @@ void test_bit_io_write_code_string(void) {
     BitReader reader;
     bit_reader_init(&reader, tmp);
 
-    const char *expected_sequence = "11001000";
-    for (int i = 0; i < 8; i++) {
+    /* Combined codes "110" + "01" = "11001", padded to 8 bits: "11001000". */
+    const char* expected_sequence = "11001000";
+    for (int i = 0; i < 8; i++)
+    {
         uint8_t bit = 0;
         TEST_ASSERT_EQUAL_INT(0, bit_reader_read_bit(&reader, &bit));
         TEST_ASSERT_EQUAL_UINT8(expected_sequence[i] - '0', bit);
@@ -105,7 +154,9 @@ void test_bit_io_write_code_string(void) {
     fclose(tmp);
 }
 
-int main(void) {
+
+int main(void)
+{
     UNITY_BEGIN();
     RUN_TEST(test_bit_io_null_arguments);
     RUN_TEST(test_bit_io_write_and_read_exact_byte);

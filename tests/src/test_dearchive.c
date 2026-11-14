@@ -5,6 +5,7 @@
  * Validates that dearchive_file() correctly reconstructs the original file
  * from a compressed archive, handles invalid inputs, and recovers from corrupt data.
  */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,10 +22,18 @@ static const char* TEMP_ORIG = "tests/assets/temp_orig.txt";
 static const char* TEMP_ARCH = "tests/assets/temp_arch.bin";
 static const char* TEMP_REST = "tests/assets/temp_rest.txt";
 
-void setUp(void) 
-{}
+/**
+ * @brief Sets up the test fixture. Currently a no-op.
+ */
+void setUp(void)
+{
+}
 
-void tearDown(void) 
+
+/**
+ * @brief Tears down the test fixture by removing temporary test files.
+ */
+void tearDown(void)
 {
     remove(GOLDEN_ARCHIVE);
     remove(GOLDEN_RESTORED);
@@ -66,31 +75,31 @@ static void assert_files_are_identical(const char* file1, const char* file2)
  */
 void test_dearchive_with_golden_master(void)
 {
-    // Exact 29-byte array representing the compressed form of "ABA"
+    /* Hand-crafted 29-byte archive representing the compressed form of "ABA". */
     const unsigned char golden_data[29] =
     {
-        // source_size: 3 (uint64_t)
+        /* source_size: 3 (uint64_t) */
         0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        // unique_symbols: 2 (uint16_t)
+        /* unique_symbols: 2 (uint16_t) */
         0x02, 0x00,
-        // Symbol 'A' (0x41) with frequency 2 (uint64_t)
+        /* Symbol 'A' (0x41) with frequency 2 (uint64_t) */
         0x41, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        // Symbol 'B' (0x42) with frequency 1 (uint64_t)
+        /* Symbol 'B' (0x42) with frequency 1 (uint64_t) */
         0x42, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        // Payload bits for 'A'(0), 'B'(1), 'A'(0) -> 0100 0000 = 0x40
+        /* Payload bits for 'A'(0), 'B'(1), 'A'(0) -> 0100 0000 = 0x40 */
         0x40
     };
 
-    // Write the golden master archive directly to disk
+    /* Write the golden master archive directly to disk. */
     FILE* f = fopen(GOLDEN_ARCHIVE, "wb");
     TEST_ASSERT_NOT_NULL(f);
     TEST_ASSERT_EQUAL_size_t(29, fwrite(golden_data, 1, 29, f));
     fclose(f);
 
-    // Decompress the golden master archive
+    /* Decompress the golden master archive. */
     TEST_ASSERT_EQUAL_INT(0, dearchive_file(GOLDEN_ARCHIVE, GOLDEN_RESTORED));
 
-    // Verify the restored file is exactly "ABA" (3 bytes)
+    /* Verify the restored file is exactly "ABA" (3 bytes). */
     FILE* restored = fopen(GOLDEN_RESTORED, "rb");
     TEST_ASSERT_NOT_NULL(restored);
 
@@ -122,14 +131,14 @@ void test_dearchive_invalid_inputs(void)
  */
 void test_dearchive_truncated_corrupt_file(void)
 {
-    // Write only 4 bytes (truncated header)
+    /* Write only 4 bytes to simulate a truncated header. */
     const unsigned char corrupt[4] = {0x03, 0x00, 0x00, 0x00};
     FILE* f = fopen(GOLDEN_ARCHIVE, "wb");
     TEST_ASSERT_NOT_NULL(f);
     fwrite(corrupt, 1, 4, f);
     fclose(f);
 
-    // Should fail cleanly (return 1) without memory leaks
+    /* Should fail cleanly (return 1) without memory leaks. */
     TEST_ASSERT_EQUAL_INT(1, dearchive_file(GOLDEN_ARCHIVE, GOLDEN_RESTORED));
 }
 
@@ -157,7 +166,8 @@ void test_dearchive_roundtrip_complex(void)
     assert_files_are_identical(TEMP_ORIG, TEMP_REST);
 }
 
-int main(void) {
+int main(void)
+{
     UNITY_BEGIN();
     RUN_TEST(test_dearchive_with_golden_master);
     RUN_TEST(test_dearchive_invalid_inputs);
