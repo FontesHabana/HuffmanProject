@@ -15,6 +15,7 @@
 #include "huffman.h"
 #include "bit_io.h"
 
+
 /**
  * @brief Pass 1: Reads the input file, counts byte frequencies, and calculates total source size.
  *
